@@ -93,7 +93,7 @@ CloseWindow();
 - [x] Cửa sổ, hằng số lưới
 - [x] Vẽ lưới
 - [x] Đầu rắn lưu theo ô, vẽ ở giữa
-- [ ] Di chuyển bằng bộ đếm giờ + đổi hướng bằng phím
+- [x] Di chuyển bằng bộ đếm giờ + đổi hướng bằng phím
 - [ ] Thân rắn (`std::vector<Snake_Cell>`)
 - [ ] Mồi và ăn mồi
 - [ ] Thua cuộc (đụng tường, đụng thân)
@@ -102,3 +102,49 @@ CloseWindow();
 ## NOTE:
 - Truy về ô gần giữa: Với số chẵn sẽ là ô đầu của nửa sau (vd 10 / 2 = 5 = > chỉ số của ô thứ 6 => vẫn là 1 ô giữa vì số ô là chẵn sẽ ko có ô giữa tuyệt đối), không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô thứ 5). Số lẻ vì theo kiểu int sẽ làm tròn xuống.VD: 5 / 2 = 2.5 -> 2 => chỉ số của ô giữa tuyệt đối. Chỉ số ô chạy từ 0 -> số ô - 1.
 - Tọa độ của ô = chỉ số cột (bắt đầu từ 0) => tính bằng cột số bao nhiêu - 1, ví dụ cột thứ 4 có chỉ số là 3. 
+
+## 12. Cho rắn di chuyển (bộ đếm giờ)
+**Ý tưởng:** rắn nhảy từng ô, cứ `moveInterval` giây tiến 1 ô, không tiến theo frame.
+
+```cpp
+moveTimer += GetFrameTime();            // mọi frame, ngoài khối phím
+if (moveTimer >= moveInterval) {
+    head.Col_Snake += head.dirCol;
+    head.Row_Snake += head.dirRow;
+    moveTimer -= moveInterval;          // TRỪ, không gán về 0
+}
+```
+
+- **Đồng hồ cát:** `moveTimer` tăng dần bằng thời gian thật của frame; đầy mốc thì rắn bước.
+- **Trừ thay vì gán 0:** giữ phần dư để nhịp trung bình không bị chậm dần.
+- **Độ lệch tối đa ~1 frame** (16ms ở 60 FPS), mắt không thấy. Rắn tiến ngay trong frame đồng hồ vượt mốc.
+- **Hướng đi:** lưu bằng 2 số `dirCol`, `dirRow` ∈ {-1, 0, 1}. Phải (1,0), trái (-1,0), lên (0,-1), xuống (0,1). Tiến chỉ cần cộng cả hai, một chỗ duy nhất.
+- **Phím chỉ đổi hướng**, dùng `IsKeyPressed`. Chặn quay đầu: nhận Trái khi `dirCol != 1`, Phải khi `dirCol != -1`, Lên khi `dirRow != 1`, Xuống khi `dirRow != -1`.
+
+**Lỗi đã gặp:**
+1. Đặt bộ đếm giờ **trong** khối `if (IsKeyPressed...)`: phím chỉ `true` 1 frame nên đồng hồ chỉ cộng 1 lần, rắn đứng yên. Bài học: đồng hồ và việc tiến phải chạy **mọi frame**, ngoài khối phím.
+2. Khối W/S chỉ cộng cột mà quên hàng. Bài học: gom phần tiến vào một chỗ, cộng cả hai.
+3. Cộng `GetFrameTime()` 2 lần/frame, rắn nhanh gấp đôi. Bài học: mỗi frame chỉ cộng đồng hồ một lần.
+4. `SetTargetFPS` đặt trong vòng lặp. Bài học: lệnh thiết lập một lần thì đặt sau `InitWindow`.
+
+**Còn lại (biết trước):** rắn chưa bị chặn biên; bấm 2 phím nhanh trong 1 nhịp có thể quay đầu 180° (cần hàng đợi phím).
+
+### Cập nhật: chặn biên và sửa bộ đếm giờ
+- Chặn biên tạm thời bằng clamp sau khi tiến:
+  ```cpp
+  if (head.Col_Snake < 0) head.Col_Snake = 0;
+  if (head.Col_Snake >= Col) head.Col_Snake = Col - 1;
+  ```
+  (Chỉ số hợp lệ `0..Col-1`.) Sau này đổi thành Game Over khi chạm biên.
+- **Lỗi nhẹ:** cấu trúc `if (timer < interval) timer += dt; else {tiến}` làm frame tiến không được cộng dt, mỗi bước chậm thêm 1 frame. Cách đúng: **cộng mọi frame**, rồi `if (timer >= interval)`.
+
+### Lỗi quay đầu 180° và hàng đợi phím
+- `else if` chỉ chặn được **hai phím trong cùng một frame**, không chặn được lỗi này.
+- **Nguyên nhân thật:** hai phím nằm ở hai frame khác nhau trong cùng một nhịp tiến. Kiểm tra quay đầu dựa trên hướng *vừa gán*, không phải hướng rắn *thực sự đang đi*.
+- **Cách giải quyết:** hàng đợi phím (FIFO, `std::queue`). Bấm phím thì đẩy vào hàng đợi; mỗi lần rắn tiến thì lấy ra **một** hướng. Kiểm tra quay đầu so với hướng cuối trong hàng đợi (rỗng thì so với hướng đang đi). Giới hạn ~2 phần tử.
+- Việc cần làm sau: cài đặt hàng đợi khi làm thân rắn; tách `dirCol`/`dirRow` ra khỏi `Snake_Cell`.
+
+- [x] Di chuyển bằng bộ đếm giờ + đổi hướng bằng phím
+- [x] Chặn biên tạm thời (sẽ đổi thành Game Over)
+- [ ] Hàng đợi phím chống quay đầu 180° // Mục tiêu buổi sau
+
