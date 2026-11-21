@@ -94,7 +94,7 @@ CloseWindow();
 - [x] Vẽ lưới
 - [x] Đầu rắn lưu theo ô, vẽ ở giữa
 - [x] Di chuyển bằng bộ đếm giờ + đổi hướng bằng phím
-- [ ] Thân rắn (`std::vector<Snake_Cell>`)
+- [X] Thân rắn (`std::vector<Snake_Cell>`)
 - [ ] Mồi và ăn mồi
 - [ ] Thua cuộc (đụng tường, đụng thân)
 - [ ] Điểm số, Game Over, chơi lại (`enum GameState` + `switch`)
@@ -148,3 +148,28 @@ if (moveTimer >= moveInterval) {
 - [x] Chặn biên tạm thời (sẽ đổi thành Game Over)
 - [ ] Hàng đợi phím chống quay đầu 180° // Mục tiêu buổi sau
 
+## 13. Thân rắn bằng std::vector
+**Ý tưởng:** thân là `vector<Snake_Cell>`, `snake[0]` là đầu. Mỗi lần tiến: thêm ô đầu mới ở vị trí 0 (`insert`), bỏ ô đuôi (`pop_back`). Thân "trườn" theo mà không phải dịch từng đốt. Bỏ `pop_back` = rắn dài ra (dùng cho ăn mồi).
+
+**Quyết định thiết kế:**
+- Đầu = `[0]`: đọc tự nhiên, `pop_back` xóa đuôi nhanh; `insert` ở đầu phải dịch phần tử nhưng rắn vài trăm đốt thì không đáng kể.
+- Hướng đi (`dirCol`, `dirRow`) thuộc về **cả con rắn**, không phải từng ô → tách khỏi `Snake_Cell`.
+- Vẽ thân: `for (const auto& cell : snake)`.
+
+## 14. `auto`, `&`, `const`
+- `auto x`: copy từng phần tử, sửa không ảnh hưởng gốc.
+- `auto& x`: tham chiếu, là tên thứ hai của phần tử gốc, sửa được gốc, không copy.
+- `const auto& x`: tham chiếu chỉ đọc. Mặc định cho vòng lặp chỉ đọc.
+
+## 15. Lỗi đã gặp (buổi thân rắn)
+1. **Khởi tạo vector trong vòng `while`:** rắn bị đặt lại 60 lần/giây nên đứng yên. Bài học: thiết lập một lần thì đặt ngoài vòng lặp.
+2. **Rắn dài ra khi chưa chơi:** hướng (0,0), khối tiến vẫn chạy, `insert` thêm ô chồng lên đầu mà `pop_back` bị chặn. Bài học: gốc vấn đề là khối di chuyển không nên chạy khi chưa bắt đầu (`if (isStarted) moveTimer += ...`), đừng chỉ vá triệu chứng.
+3. **Thụt một ô ở viền:** `Collision` đã kẹp vị trí rồi, bên ngoài lại trừ hướng lần nữa → sửa 2 lần. Bài học: một hàm hoặc kiểm tra, hoặc sửa, đừng làm cả hai; nên kiểm tra trước, di chuyển sau.
+4. **Khối `insert`/`pop_back` vẫn chạy khi đụng tường:** chèn trùng ô, rắn ngắn dần. Bài học: nếu không tiến được thì bỏ qua cả khối.
+
+## Trạng thái hiện tại (dán đầu chat mới)
+- Có: lưới, rắn nhiều đốt (vector, đầu = `[0]`), di chuyển bằng bộ đếm giờ, `isStarted`, chặn biên tạm.
+- Đang làm: đổi sang "kiểm tra trước, di chuyển sau"; sau đó Game Over thay cho chặn.
+- Chưa: mồi và ăn mồi (bỏ `pop_back`), đụng thân, hàng đợi phím (`std::queue`), điểm số, `enum GameState`.
+- Lỗi biết trước: bấm 2 phím nhanh trong 1 nhịp có thể quay đầu 180°.
+// mới nhất (21/11/26): đã có chặn biên đúng; đang làm mồi, đụng thân, Game Over!
