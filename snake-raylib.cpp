@@ -1,6 +1,14 @@
 ﻿#include <raylib.h>
 #include <vector>
+#include <ctime>
 using namespace std;
+
+struct Food {
+	int Col_Food = 0;
+	int Row_Food = 0;
+	bool isBig = false;
+	double timeLeft = 0;   // chỉ dùng cho mồi to
+};
 
 struct Snake_Cell
 {
@@ -8,11 +16,23 @@ struct Snake_Cell
 	int Row_Snake;
 	// Hướng đi của rắn, default 0 0 để đứng yên khi chưa nhấn phím wasd bắt đầu chơi 
 };
+// check food == snake cell
+bool Is_On_Snake(int Col_Food, int Row_Food, const vector<Snake_Cell>& snake) {
+	for (const auto& cell : snake) {
+		if (Col_Food == cell.Col_Snake && Row_Food == cell.Row_Snake) return true;
+	}
+	return false;
+}
 
-bool Collision(int Col, int Row, int check_Col_Snake, int check_Row_Snake) {
-	if (check_Col_Snake >= 0 && check_Col_Snake < Col && check_Row_Snake >= 0 && check_Row_Snake < Row) return false;
-	else return true;
+void Spawn_Food(const vector<Snake_Cell>& snake, Food& food, int Col, int Row) {
+	do {
+		food.Col_Food = GetRandomValue(0, Col - 1); // random tọa độ cho food
+		food.Row_Food = GetRandomValue(0, Row - 1);
+	} while (Is_On_Snake(food.Col_Food, food.Row_Food, snake));
+}
 
+bool Collision (int Col, int Row, int check_Col_Snake, int check_Row_Snake) {
+	return !(check_Col_Snake >= 0 && check_Col_Snake < Col && check_Row_Snake >= 0 && check_Row_Snake < Row);
 }
 int main() {
 	const int Cell_Size = 20; // kích thước ô
@@ -23,6 +43,8 @@ int main() {
 	int dirCol = 0; // Hướng di chuyển của rắn, di chuyển bằng cách thay đổi toạ độ đầu rắn bằng cách + - 1 đơn vị trên trục Ox hay Oy 
 	int dirRow = 0;
 	bool isStarted = false; // cho trạng thái game là false, ko lệnh nào thực thi cho đến khi nó đổi thành true (chặn dùng S ngay mới đầu vào)
+	
+
 
 	/* Truy về ô gần giữa.Với số chẵn sẽ là ô đầu của nửa sau (vd 10 / 2 = 5 = > chỉ số của ô thứ 6 (vẫn là 1 ô giữa vì số ô là chẵn sẽ ko có ô giữa tuyệt đối,
 không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô thứ 5). Số lẻ vì theo kiểu int sẽ làm tròn xuống.VD: 5 / 2 = 2.5 -> 2 => chỉ số của
@@ -37,12 +59,17 @@ không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô
 		snake.push_back(cell);
 	}
 	
+	Food food;
+	
+	
 	// Biến delta time => sau bao nhiêu giây rắn đi được bao nhiêu ô, chứ ko phải theo frame (như v fps cao rắn đi nhanh hơn fps thấp)
 	double moveTimer = 0; // Thời gian 1 frame trôi qua
-	double moveInterval = 0.1; // sau 0.1 giây rắn nhích
+	double moveInterval = 0.08; // sau 0.08 giây rắn nhích
 
 	InitWindow(Width, Height, "Snake - raylib"); // full screen nhưng sẽ bị che bởi thanh taskbar, mốt dùng ToggleFullscreen().
 	SetTargetFPS(60); // set fps 60, lệnh thiết lập 1 lần
+	SetRandomSeed((unsigned int)time(NULL));
+	Spawn_Food(snake, food, Col, Row); // tạo mồi 
 
 
 	while (!WindowShouldClose())
@@ -74,6 +101,7 @@ không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô
 		// Vì IsKeyPressed() chỉ trả đúng duy nhất 1 frame, nên nếu lồng chung điều kiện trên thì nó sẽ cộng đúng 1 lần, rắn cx ko thể di chuyển do ko thoả điều kiện
 		int check_Col_Snake = snake[0].Col_Snake + dirCol;
 		int check_Row_Snake = snake[0].Row_Snake + dirRow;
+	
 		
 		if (moveTimer >= moveInterval) {
 			// Chặn rắn ra khỏi khung hình
@@ -83,10 +111,17 @@ không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô
 				New_Cell.Col_Snake = check_Col_Snake; 
 				New_Cell.Row_Snake = check_Row_Snake;
 				snake.insert(snake.begin(), New_Cell); // chèn đầu mới sau khi check vào ngay phần tử đầu tiên luôn 
-				snake.pop_back(); // gạt phần đuôi ra trước khi vẽ, mốt xử lý ăn mồi sau, chèn isStarted vào phòng rắn tự mất thân khi chưa chơi (đã chèn ở moveTimer)
+				bool ate = (New_Cell.Col_Snake == food.Col_Food && New_Cell.Row_Snake == food.Row_Food);
+				if (!ate) {
+					snake.pop_back(); // gạt phần đuôi ra trước khi vẽ, chèn isStarted vào phòng rắn tự mất thân khi chưa chơi (đã chèn ở moveTimer)
+				}
+				else {
+					Spawn_Food(snake, food, Col, Row);
+				}
 			}
 			moveTimer -= moveInterval; // nếu ko hàm hàm này sẽ chạy ngay từ lúc mở trang, moveTimer sẽ bị trừ đi tới âm vô cùng 
 		}
+
 
 
 		BeginDrawing();
@@ -101,14 +136,12 @@ không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô
 			DrawLine(0, y, Width, y, DARKGRAY); //kẻ hàng ngang 
 		}
 		// Note kiến thức: Tọa độ của ô = chỉ số cột (bắt đầu từ 0) => tính bằng cột số bao nhiêu - 1, ví dụ cột thứ 4 có chỉ số là 3.
-
 		for (const auto& cell : snake) {
 			DrawRectangle(cell.Col_Snake * Cell_Size, cell.Row_Snake * Cell_Size, Cell_Size, Cell_Size, GREEN);
 		}
+		DrawRectangle(food.Col_Food * Cell_Size, food.Row_Food * Cell_Size, Cell_Size, Cell_Size, RED); // vẽ mồi 
 		EndDrawing();
 	}
-
-
 	CloseWindow();
 	return 0;
 }

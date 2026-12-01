@@ -167,9 +167,30 @@ if (moveTimer >= moveInterval) {
 3. **Thụt một ô ở viền:** `Collision` đã kẹp vị trí rồi, bên ngoài lại trừ hướng lần nữa → sửa 2 lần. Bài học: một hàm hoặc kiểm tra, hoặc sửa, đừng làm cả hai; nên kiểm tra trước, di chuyển sau.
 4. **Khối `insert`/`pop_back` vẫn chạy khi đụng tường:** chèn trùng ô, rắn ngắn dần. Bài học: nếu không tiến được thì bỏ qua cả khối.
 
-## Trạng thái hiện tại (dán đầu chat mới)
+## Trạng thái hiện tại (dán đầu chat AI mới)
 - Có: lưới, rắn nhiều đốt (vector, đầu = `[0]`), di chuyển bằng bộ đếm giờ, `isStarted`, chặn biên tạm.
 - Đang làm: đổi sang "kiểm tra trước, di chuyển sau"; sau đó Game Over thay cho chặn.
 - Chưa: mồi và ăn mồi (bỏ `pop_back`), đụng thân, hàng đợi phím (`std::queue`), điểm số, `enum GameState`.
 - Lỗi biết trước: bấm 2 phím nhanh trong 1 nhịp có thể quay đầu 180°.
 // mới nhất (21/11/26): đã có chặn biên đúng; đang làm mồi, đụng thân, Game Over!
+
+## 16. Mồi và ăn mồi
+- Mồi: `struct Food` (cột, hàng, isBig, timeLeft). Chưa cần kế thừa, hai loại mồi chỉ khác thông số.
+- **Tạo mồi một lần** (đầu game + lúc vừa ăn), không tạo mỗi frame.
+- `Spawn_Food`: `do { random } while (Is_On_Snake(...))` — random ít nhất 1 lần, trúng thân thì random lại.
+- Ăn mồi: `ate = đầu mới trùng ô mồi`. Ăn thì **bỏ `pop_back`** (rắn dài thêm 1) và spawn mồi mới.
+- Nguyên tắc: hàm **hỏi** (trả bool, không đổi dữ liệu) tách khỏi hàm **làm** (đổi dữ liệu).
+- `GetRandomValue` chỉ gọi **sau `InitWindow`**; `SetRandomSeed(time(NULL))` để mỗi lần chạy ra khác nhau.
+- Độ phức tạp kiểm tra mồi trùng thân: O(n) mỗi lần thử, chỉ chạy khi ăn mồi, đủ nhanh. Tối ưu sau khi game xong và đo được chậm.
+- `Vector2` (float) để dành cho Pong; Snake giữ `int` theo ô.
+- O(n) mỗi lần thử, chỉ chạy khi ăn mồi, đủ nhanh; nếu cần thì dùng mảng occupied O(1).
+
+## 17. Lỗi đã gặp (mồi)
+1. Random mồi trong vòng `while`: mồi nhảy loạn. Bài học: thiết lập một lần thì đặt ngoài vòng lặp.
+2. Hàm dùng trước khi khai báo (`CheckPos`): C++ đọc từ trên xuống.
+3. Biến `ate` mang nghĩa ngược điều kiện. Bài học: đổi tên biến thì phải đổi cả biểu thức.
+4. Cảnh báo uninitialized: cho giá trị mặc định cho member của struct.
+
+## 18. Rút gọn hàm bool
+- `if (cond) return false; else return true;` → `return !cond;`
+- De Morgan: `!(a && b)` = `!a || !b`. `Collision` viết thẳng điều kiện ra ngoài lưới bằng `||`.
