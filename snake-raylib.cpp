@@ -13,8 +13,7 @@ struct Food {
 struct Snake_Cell
 {
 	int Col_Snake; // khi chạy rắn thay đổi toạ độ nên không dùng const, lưu rắn thành ô
-	int Row_Snake;
-	// Hướng đi của rắn, default 0 0 để đứng yên khi chưa nhấn phím wasd bắt đầu chơi 
+	int Row_Snake; 
 };
 // check food == snake cell
 bool Is_On_Snake(int Col_Food, int Row_Food, const vector<Snake_Cell>& snake) {
@@ -43,7 +42,7 @@ int main() {
 	int dirCol = 0; // Hướng di chuyển của rắn, di chuyển bằng cách thay đổi toạ độ đầu rắn bằng cách + - 1 đơn vị trên trục Ox hay Oy 
 	int dirRow = 0;
 	bool isStarted = false; // cho trạng thái game là false, ko lệnh nào thực thi cho đến khi nó đổi thành true (chặn dùng S ngay mới đầu vào)
-	
+	bool isGameOver = false; // trạng thái thắng hay thua
 
 
 	/* Truy về ô gần giữa.Với số chẵn sẽ là ô đầu của nửa sau (vd 10 / 2 = 5 = > chỉ số của ô thứ 6 (vẫn là 1 ô giữa vì số ô là chẵn sẽ ko có ô giữa tuyệt đối,
@@ -97,18 +96,18 @@ không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô
 			}
 		}
 	
-		if(isStarted) moveTimer += GetFrameTime(); //chưa đủ interval chưa nhích, cộng dồn lên cho đến khi đủ
+		if(isStarted && !isGameOver) moveTimer += GetFrameTime(); //chưa đủ interval chưa nhích, cộng dồn lên cho đến khi đủ
 		// Vì IsKeyPressed() chỉ trả đúng duy nhất 1 frame, nên nếu lồng chung điều kiện trên thì nó sẽ cộng đúng 1 lần, rắn cx ko thể di chuyển do ko thoả điều kiện
 		int check_Col_Snake = snake[0].Col_Snake + dirCol;
 		int check_Row_Snake = snake[0].Row_Snake + dirRow;
-	
+		
 		
 		if (moveTimer >= moveInterval) {
-			// Chặn rắn ra khỏi khung hình
-			if (!Collision(Col, Row, check_Col_Snake, check_Row_Snake)) {
+			// Kiểm tra va chạm
+			if (!Collision(Col, Row, check_Col_Snake, check_Row_Snake) && !Is_On_Snake(check_Col_Snake, check_Row_Snake, snake)) {
 				// >= thì nhích, sau đó trừ phần lố để cộng dồn cho lần sau, tránh tình trạng reset, rắn sẽ cứ hao hụt thêm thời gian -> đi chậm hơn 
 				Snake_Cell New_Cell;
-				New_Cell.Col_Snake = check_Col_Snake; 
+				New_Cell.Col_Snake = check_Col_Snake;
 				New_Cell.Row_Snake = check_Row_Snake;
 				snake.insert(snake.begin(), New_Cell); // chèn đầu mới sau khi check vào ngay phần tử đầu tiên luôn 
 				bool ate = (New_Cell.Col_Snake == food.Col_Food && New_Cell.Row_Snake == food.Row_Food);
@@ -119,14 +118,15 @@ không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô
 					Spawn_Food(snake, food, Col, Row);
 				}
 			}
-			moveTimer -= moveInterval; // nếu ko hàm hàm này sẽ chạy ngay từ lúc mở trang, moveTimer sẽ bị trừ đi tới âm vô cùng 
+			else isGameOver = true;
+			moveTimer -= moveInterval; 
 		}
 
 
 
 		BeginDrawing();
 		ClearBackground(BLACK);
-		DrawText(TextFormat("len: %d", (int)snake.size()), 10, 10, 20, WHITE); // testing 
+		DrawText(TextFormat("Score: %d", (int)snake.size() - 4), 10, 10, 20, WHITE); // Chưa có mồi to nên tạm thời điểm = len 
 		DrawText(TextFormat("head: (%d, %d)", snake[0].Col_Snake, snake[0].Row_Snake), 10, 35, 20, WHITE);
 		// Vẽ lưới 
 		for (int x = 0; x <= Width; x += Cell_Size) {
@@ -140,6 +140,9 @@ không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô
 			DrawRectangle(cell.Col_Snake * Cell_Size, cell.Row_Snake * Cell_Size, Cell_Size, Cell_Size, GREEN);
 		}
 		DrawRectangle(food.Col_Food * Cell_Size, food.Row_Food * Cell_Size, Cell_Size, Cell_Size, RED); // vẽ mồi 
+		if (isGameOver) {
+			DrawText(TextFormat("GAME OVER - Score: %d", (int)snake.size() - 4), Width / 2 - 200, Height / 2, 40, RED); // Chưa có mồi to nên tạm thời điểm = len - 4
+		}
 		EndDrawing();
 	}
 	CloseWindow();

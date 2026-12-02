@@ -95,9 +95,11 @@ CloseWindow();
 - [x] Đầu rắn lưu theo ô, vẽ ở giữa
 - [x] Di chuyển bằng bộ đếm giờ + đổi hướng bằng phím
 - [X] Thân rắn (`std::vector<Snake_Cell>`)
-- [ ] Mồi và ăn mồi
+- [X] Mồi và ăn mồi
 - [ ] Thua cuộc (đụng tường, đụng thân)
 - [ ] Điểm số, Game Over, chơi lại (`enum GameState` + `switch`)
+- [ ] Hàng đợi phím
+- [ ] Mồi to 
 
 ## NOTE:
 - Truy về ô gần giữa: Với số chẵn sẽ là ô đầu của nửa sau (vd 10 / 2 = 5 = > chỉ số của ô thứ 6 => vẫn là 1 ô giữa vì số ô là chẵn sẽ ko có ô giữa tuyệt đối), không cần - 1 cho chỉ số vì vẫn truy ra ô giữa (chỉ số 4 cho ô thứ 5). Số lẻ vì theo kiểu int sẽ làm tròn xuống.VD: 5 / 2 = 2.5 -> 2 => chỉ số của ô giữa tuyệt đối. Chỉ số ô chạy từ 0 -> số ô - 1.
@@ -194,3 +196,7 @@ if (moveTimer >= moveInterval) {
 ## 18. Rút gọn hàm bool
 - `if (cond) return false; else return true;` → `return !cond;`
 - De Morgan: `!(a && b)` = `!a || !b`. `Collision` viết thẳng điều kiện ra ngoài lưới bằng `||`.
+
+## NOTES: SAU 18 BƯỚC TRÊN VẪN CÓ VẤN ĐỀ: đầu đi vào ô đuôi (khi không ăn mồi) sẽ bị tính là đụng thân dù về lý thuyết hợp lệ, vì đuôi chưa bị pop_back lúc kiểm tra!!!
+## Khi thua, moveTimer không còn tăng, nhưng khối if (moveTimer >= moveInterval) vẫn có thể chạy thêm một lần ở frame ngay sau khi thua nếu đồng hồ còn dư, chặn quay đầu 180 độ khi bấm nhanh 2 phím vẫn chưa xong
+## isStarted phải reset khi chơi lại, game over được rồi nhưng chưa có chơi lại, queue phím 
