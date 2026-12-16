@@ -200,3 +200,40 @@ if (moveTimer >= moveInterval) {
 ## NOTES: SAU 18 BƯỚC TRÊN VẪN CÓ VẤN ĐỀ: đầu đi vào ô đuôi (khi không ăn mồi) sẽ bị tính là đụng thân dù về lý thuyết hợp lệ, vì đuôi chưa bị pop_back lúc kiểm tra!!!
 ## Khi thua, moveTimer không còn tăng, nhưng khối if (moveTimer >= moveInterval) vẫn có thể chạy thêm một lần ở frame ngay sau khi thua nếu đồng hồ còn dư, chặn quay đầu 180 độ khi bấm nhanh 2 phím vẫn chưa xong
 ## isStarted phải reset khi chơi lại, game over được rồi nhưng chưa có chơi lại, queue phím 
+
+
+## 19. Đụng thân, Game Over, điểm số
+- Thua khi đầu mới **ra ngoài lưới** hoặc **trùng thân**: `Collision(...) || Is_On_Snake(...)`.
+- **Kiểm tra trước, di chuyển sau**: kiểm tra TRƯỚC `insert`. Nếu kiểm tra sau, đầu mới đã nằm trong vector nên luôn trùng chính nó.
+- Điểm tạm = `snake.size() - Start_Length`. Số 4 gõ cứng nhiều chỗ → dùng `const int Start_Length = 4;`.
+- `DrawText(chữ, x, y, cỡ, màu)`; `TextFormat("Score: %d", n)` ghép chuỗi với số (`%d` int, `%f` float, `%.2f`, `%s`). `MeasureText(chữ, cỡ)` để căn giữa chữ.
+
+## 20. enum GameState và switch
+- `enum Game_State { MENU, PLAYING, GAME_OVER };` thay cho các biến bool `isStarted`, `isGameOver`. Một biến duy nhất → không có trạng thái vô lý ("đã bắt đầu và đã thua cùng lúc").
+- Mỗi trạng thái quyết định phím nào và logic nào chạy.
+- **`case` chỉ là nhãn để nhảy vào, không phải khối bị chặn bởi điều kiện.** Thiếu `break;` thì chạy tràn xuống case dưới. Mỗi `case` đều kết thúc bằng `break;`. Dấu `{ }` chỉ giới hạn phạm vi biến.
+- Phần vẽ chạy mọi trạng thái nên đặt **ngoài** `switch`. Chỉ có **một cặp** `BeginDrawing`/`EndDrawing` mỗi frame.
+
+## 21. Reset game
+- Gom khởi tạo thành hàm `Initiate_Setup(...)`, gọi **hai lần**: trước vòng `while` và khi bấm Enter ở `GAME_OVER`.
+- Vector cũ phải `clear()` rồi dựng lại; `Spawn_Food` gọi **sau** khi dựng rắn để mồi không trúng thân.
+- **Reset một lần, không mỗi frame**: `GAME_OVER` chạy 60 lần/giây. Gọi reset kèm đổi `state` sang `MENU` thì `case GAME_OVER` không chạy nữa, nên reset chỉ chạy đúng một lần. Gọi thẳng mỗi frame → mồi nhảy loạn, rắn bị kéo về chỗ cũ.
+- Biến **cục bộ trùng tên** (vd `vector snake` khai báo lại trong `case`) che biến ngoài, sửa bản sao rồi bị hủy, biến thật không đổi. Dùng tham chiếu `&` để hàm sửa trực tiếp biến gốc (`vector<Snake_Cell>& snake`, `int& dirCol`).
+- Quyết định thiết kế: giữ nguyên hiện trường khi thua (để biết thua vì đâu); ẩn mồi ở MENU dù đã random sẵn.
+
+## 22. Lỗi đã gặp (GameState)
+1. Khai báo lại `vector snake` trong `case MENU`: sửa bản sao, rắn thật không đổi.
+2. Thiếu `break;` → case chạy tràn.
+3. `EndDrawing;` thiếu `()` → không gọi gì; `BeginDrawing` gọi 2 lần/frame.
+4. Vẽ mồi khi `state == PLAYING` → mồi mất lúc thua. Bài học: nghĩ điều kiện theo ý muốn ("mọi trạng thái trừ MENU" = `!= MENU`).
+
+## 23. Tổ chức code
+- Hàm **hỏi** (trả bool, không đổi dữ liệu) tách khỏi hàm **làm**.
+- `else if` chỉ chặn 2 phím trong *cùng frame*; lỗi quay đầu 180° nằm ở các frame khác nhau.
+- Đo trước khi tối ưu; `Vector2` (float) để dành cho Pong, Snake giữ `int` theo ô.
+- File nháp `draft_code.txt` nằm trong `.gitignore`; commit trước khi refactor lớn để có lưới an toàn (`git restore`).
+
+## Trạng thái hiện tại (dán đầu chat mới)
+- Có: lưới, rắn vector, di chuyển bằng bộ đếm giờ, ăn mồi, đụng tường/thân = Game Over, điểm, GameState (MENU/PLAYING/GAME_OVER), reset bằng Enter.
+- Đang làm: sửa 2 lỗi nhỏ (mồi biến mất khi thua, `EndDrawing`), rồi hàng đợi phím chống quay đầu 180°.
+- Chưa: đầu đi vào ô đuôi (tính oan là đụng thân), mồi to đếm lùi, tách file/class, README + GIF + Releases.
