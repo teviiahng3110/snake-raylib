@@ -237,3 +237,14 @@ if (moveTimer >= moveInterval) {
 - Có: lưới, rắn vector, di chuyển bằng bộ đếm giờ, ăn mồi, đụng tường/thân = Game Over, điểm, GameState (MENU/PLAYING/GAME_OVER), reset bằng Enter.
 - Đang làm: sửa 2 lỗi nhỏ (mồi biến mất khi thua, `EndDrawing`), rồi hàng đợi phím chống quay đầu 180°.
 - Chưa: đầu đi vào ô đuôi (tính oan là đụng thân), mồi to đếm lùi, tách file/class, README + GIF + Releases.
+
+## 24. Hàng đợi phím (chống quay đầu 180°)
+- **Gốc lỗi:** kiểm tra quay đầu dựa trên hướng *vừa bấm*, không phải hướng rắn *thực sự đi*; hai phím nhanh trong một nhịp lọt qua.
+- **Cách sửa:** phím chỉ **xếp hàng**, hướng thực chỉ đổi đúng lúc rắn tiến.
+  - Bấm phím: so với `ref` (cuối hàng, hàng rỗng thì so hướng đang đi); hợp lệ và `size() < 2` thì `push`.
+  - Rắn tiến: nếu hàng không rỗng, lấy `front()` gán vào hướng rồi `pop()`.
+- `std::queue`: `push`, `front`, `back`, `pop` (không trả giá trị), `empty`, `size`. Không có `clear()` → gán queue rỗng.
+- Giới hạn 2: người chơi hiếm bấm quá 2 phím/nhịp, và phím khớp với điều đang thấy.
+- **Thứ tự quan trọng:** lấy hướng ra khỏi hàng *trước*, rồi mới tính ô đầu mới; ngược lại mỗi cú rẽ trễ một nhịp.
+- Reset phải xóa hàng đợi, nếu không phím cũ sót sang ván mới.
+- Lỗi đã gặp: tính `check_Col/Row_Snake` trước khi lấy hướng; quên truyền hàng đợi vào hàm reset.
